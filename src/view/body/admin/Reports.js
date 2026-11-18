@@ -25,22 +25,38 @@ const Reports = () => {
 
   const handleDownloadAppointmentReport = async () => {
     try {
-      const result = await appointmentService.getAllAppointmentForAdmin();
-      const data = result.map((u) => ({
-        AppointmentID: u.AppointmentID,
-        UserID: u.UserID,
-        UserName: u.UserName,
-        CounselorID: u.CounselorID,
-        CounselorName: u.CounselorName,
-        PromoCodeID: u.PromoCodeID,
-        DiscountFee: u.Service.Fee - u.DiscountFee,
-        DateTime: u.Time.Date + " " + u.Time.StartTime,
-        Fee: u.Service.Fee,
-        Type: u.Service.Type.Label,
-        AdminFlag: u.AdminFlag,
-        CreateDate: moment(u.CreateDate, "YYYY-MM-DD HH-mm-ss").format("YYYY-MM-DD HH:mm:ss"),
-        Status: u.Status,
-      }));
+      const [result, promoCodes] = await Promise.all([
+        appointmentService.getAllAppointmentForAdmin(),
+        // 代碼清單抓不到時仍照常產出報表，只是代碼欄留空
+        memberService.getGetAllPromoCode().catch((error) => {
+          console.error("Fetch promo codes failed", error);
+          message.warning("優惠代碼清單讀取失敗，報表中的代碼欄位將為空白");
+          return [];
+        }),
+      ]);
+      const promoCodeById = new Map((promoCodes || []).map((p) => [p.ID, p]));
+      const data = result.map((u) => {
+        const promo = u.PromoCodeID ? promoCodeById.get(u.PromoCodeID) : undefined;
+        // 有 ID 卻對不到，通常是代碼已被刪除
+        const missing = u.PromoCodeID && !promo && promoCodeById.size > 0 ? "(查無此代碼)" : "";
+        return {
+          AppointmentID: u.AppointmentID,
+          UserID: u.UserID,
+          UserName: u.UserName,
+          CounselorID: u.CounselorID,
+          CounselorName: u.CounselorName,
+          PromoCodeID: u.PromoCodeID,
+          PromoCode: promo?.Token ?? missing,
+          PromoCodeCode: promo?.PresentToken ?? missing,
+          DiscountFee: u.Service.Fee - u.DiscountFee,
+          DateTime: u.Time.Date + " " + u.Time.StartTime,
+          Fee: u.Service.Fee,
+          Type: u.Service.Type.Label,
+          AdminFlag: u.AdminFlag,
+          CreateDate: moment(u.CreateDate, "YYYY-MM-DD HH-mm-ss").format("YYYY-MM-DD HH:mm:ss"),
+          Status: u.Status,
+        };
+      });
 
       const wb = XLSX.utils.book_new();
       const ws = XLSX.utils.json_to_sheet(data);
