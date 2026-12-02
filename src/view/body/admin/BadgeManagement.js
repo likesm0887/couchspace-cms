@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, Form, Input, message, Modal, Space, Switch, Table, Image, Spin, Tag, Empty, Tooltip, Upload } from "antd";
+import { Button, Form, Input, InputNumber, message, Modal, Space, Switch, Table, Image, Spin, Tag, Empty, Tooltip, Upload } from "antd";
 import {
   PlusOutlined,
   EditOutlined,
@@ -213,6 +213,7 @@ function BadgeManagement() {
       AchievedImage: record.AchievedImage || "",
       UnachievedImage: record.UnachievedImage || "",
       IsEnabled: Boolean(record.IsEnabled),
+      LoginDays: record.LoginDays || 0,
     });
     setAchievedUrl(record.AchievedImage || "");
     setUnachievedUrl(record.UnachievedImage || "");
@@ -258,6 +259,7 @@ function BadgeManagement() {
           AchievedImage: values.AchievedImage || "",
           UnachievedImage: values.UnachievedImage || "",
           IsEnabled: Boolean(values.IsEnabled),
+          LoginDays: Number(values.LoginDays) || 0,
         });
         messageApi.success("勳章已更新");
       } else {
@@ -268,6 +270,7 @@ function BadgeManagement() {
           AchievedImage: values.AchievedImage || "",
           UnachievedImage: values.UnachievedImage || "",
           IsEnabled: Boolean(values.IsEnabled),
+          LoginDays: Number(values.LoginDays) || 0,
         });
         messageApi.success("勳章已新增");
       }
@@ -293,6 +296,8 @@ function BadgeManagement() {
         AchievedImage: record.AchievedImage || "",
         UnachievedImage: record.UnachievedImage || "",
         IsEnabled: !record.IsEnabled,
+        // 後端更新會整筆覆寫，切換開關時也要帶上門檻，否則會被清成 0
+        LoginDays: record.LoginDays || 0,
       });
       messageApi.success("狀態已更新");
       fetchData();
@@ -332,6 +337,13 @@ function BadgeManagement() {
       ),
     },
     { title: "達成條件說明", dataIndex: "Condition", key: "Condition", ellipsis: true },
+    {
+      title: "登入天數",
+      dataIndex: "LoginDays",
+      key: "LoginDays",
+      width: 100,
+      render: (days) => (days > 0 ? <Tag color="blue">滿 {days} 天</Tag> : <span style={{ color: muted }}>—</span>),
+    },
     {
       title: "啟用",
       dataIndex: "IsEnabled",
@@ -464,6 +476,15 @@ function BadgeManagement() {
 
           <Form.Item name="Condition" label="達成條件說明">
             <TextArea rows={3} placeholder="說明使用者要如何取得這個勳章，例如：連續冥想 7 天" />
+          </Form.Item>
+
+          <Form.Item
+            name="LoginDays"
+            label="登入天數門檻"
+            initialValue={0}
+            extra="累計登入滿這個天數時自動發放；填 0 表示不是登入獎章（例如綁在挑戰上的勳章）"
+          >
+            <InputNumber min={0} precision={0} addonAfter="天" style={{ width: 160 }} />
           </Form.Item>
 
           <div style={{ marginBottom: 8, fontWeight: 600, color: ink }}>
